@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 from . import utils
+from abc import ABC, abstractmethod
+import numpy as np
 
 
-class Matrix:
+class Matrix(ABC):
     """A square matrix created from a list of numbers.
 
     Elements are accessible using matrix notation. Negative indexing is not
@@ -31,7 +33,7 @@ class Matrix:
         i -= self.min_index
         j -= self.min_index
         if not self.is_valid_row_column(i, j):
-            raise IndexError(f'({i}, {j}) is out of bonuds')
+            raise IndexError(f"({i}, {j}) is out of bounds")
         index = self.get_index(i, j)
         return self.numbers[index]
 
@@ -45,6 +47,7 @@ class Matrix:
         """
         return 0 <= i < self.size and 0 <= j < self.size
 
+    @abstractmethod
     def get_index(self, i, j):
         """Return the linear index for the element at (i,j).
 
@@ -54,6 +57,14 @@ class Matrix:
         :rtype: int
         """
         raise NotImplementedError()
+
+    @abstractmethod
+    def to_numpy(self, dtype=np.float64):
+        """Returns a 2D NumPy array containing the elements of the matrix."""
+        raise NotImplementedError()
+
+    def __array__(self, dtype=np.float64):
+        return self.to_numpy(dtype=dtype)
 
 
 class FullMatrix(Matrix):
@@ -66,6 +77,10 @@ class FullMatrix(Matrix):
 
     def get_index(self, i, j):
         return i * self.size + j
+
+    def to_numpy(self, dtype=np.float64):
+        data = np.asarray(self.numbers, dtype=dtype)
+        return data.reshape((self.size, self.size))
 
 
 class HalfMatrix(Matrix):
@@ -84,6 +99,10 @@ class HalfMatrix(Matrix):
             return 0
         i, j = self._fix_indices(i, j)
         return super().value_at(i, j)
+
+    @abstractmethod
+    def _fix_indices(self, i, j):
+        raise NotImplementedError()
 
 
 class UpperDiagRow(HalfMatrix):
@@ -106,6 +125,25 @@ class UpperDiagRow(HalfMatrix):
         n = self.size - int(not self.has_diagonal)
         return utils.integer_sum(n, n - i) + (j - i)
 
+    def to_numpy(self, dtype=np.float64):
+        n = self.size
+        data = np.asarray(self.numbers, dtype=dtype)
+
+        k = 0 if self.has_diagonal else 1
+        iu, ju = np.triu_indices(n, k=k)
+
+        offset = iu * (n - k) - (iu * (iu - 1)) // 2
+        within = (ju - iu) - k
+        lin = offset + within
+
+        out = np.empty((n, n), dtype=dtype)
+        if not self.has_diagonal:
+            np.fill_diagonal(out, 0)
+
+        out[iu, ju] = data[lin]
+        out[ju, iu] = out[iu, ju]  # mirror
+        return out
+
 
 class LowerDiagRow(HalfMatrix):
     """Lower-triangular matrix that includes the diagonal.
@@ -125,6 +163,26 @@ class LowerDiagRow(HalfMatrix):
 
     def get_index(self, i, j):
         return utils.integer_sum(i) + j
+
+    def to_numpy(self, dtype=np.float64):
+        n = self.size
+        data = np.asarray(self.numbers, dtype=dtype)
+
+        k = 0 if self.has_diagonal else -1
+        il, jl = np.tril_indices(n, k=k)
+
+        out = np.empty((n, n), dtype=dtype)
+        if self.has_diagonal:
+            offset = il * (il + 1) // 2
+            lin = offset + jl
+        else:
+            offset = il * (il - 1) // 2
+            lin = offset + jl
+            np.fill_diagonal(out, 0)
+
+        out[il, jl] = data[lin]
+        out[jl, il] = out[il, jl]  # mirror
+        return out
 
 
 class UpperRow(UpperDiagRow):
@@ -166,13 +224,13 @@ class LowerDiagCol(UpperDiagRow):
 
 
 TYPES = {
-    'FULL_MATRIX': FullMatrix,
-    'UPPER_DIAG_ROW': UpperDiagRow,
-    'UPPER_ROW': UpperRow,
-    'LOWER_DIAG_ROW': LowerDiagRow,
-    'LOWER_ROW': LowerRow,
-    'UPPER_DIAG_COL': UpperDiagCol,
-    'UPPER_COL': UpperCol,
-    'LOWER_DIAG_COL': LowerDiagCol,
-    'LOWER_COL': LowerCol,
+    "FULL_MATRIX": FullMatrix,
+    "UPPER_DIAG_ROW": UpperDiagRow,
+    "UPPER_ROW": UpperRow,
+    "LOWER_DIAG_ROW": LowerDiagRow,
+    "LOWER_ROW": LowerRow,
+    "UPPER_DIAG_COL": UpperDiagCol,
+    "UPPER_COL": UpperCol,
+    "LOWER_DIAG_COL": LowerDiagCol,
+    "LOWER_COL": LowerCol,
 }
