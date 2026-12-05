@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tsplib95"
+version = "0.7.2"
+description = "TSPLIB95 works with TSPLIB95 files."
+readme = "README.rst"
+license = "Apache-2.0"
+license-files = ["LICENSE", "AUTHORS.rst"]
+authors = [{ name = "Robert Grant", email = "rhgrant10@gmail.com" }]
+keywords = ["tsplib95"]
+requires-python = ">=3.9"
+# Lower bounds only: upstream's caps (networkx~=2.1, tabulate~=0.8.7,
+# Deprecated~=1.2.9) are from 2020; the test suite passes with networkx 3.7,
+# tabulate 0.10, Click 8.5 and Deprecated 1.3 on Python 3.13.
+dependencies = [
+    "Click>=6.0",
+    "Deprecated>=1.2.9",
+    "networkx>=2.1",
+    "tabulate>=0.8.7",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Natural Language :: English",
+    "Programming Language :: Python :: 3 :: Only",
+    "Operating System :: OS Independent",
+]
+
+[project.urls]
+Upstream = "https://github.com/rhgrant10/tsplib95"
+
+[project.scripts]
+tsplib95 = "tsplib95.cli:cli"
+
+[dependency-groups]
+dev = ["pytest", "pytest-cov", "flake8"]
+
+[tool.setuptools]
+packages = ["tsplib95"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["tsplib95"]

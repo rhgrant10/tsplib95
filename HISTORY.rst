@@ -2,6 +2,16 @@
 History
 =======
 
+0.7.2 (2026-12-05, fork)
+------------------------
+
+Maintenance fork of the unmaintained upstream (https://github.com/rhgrant10/tsplib95).
+
+* Packaging moved from ``setup.py``/``setup.cfg`` to ``pyproject.toml``; tox/Travis config dropped.
+* Dependencies: upper-version caps removed (``networkx~=2.1``, ``tabulate~=0.8.7``,
+  ``Deprecated~=1.2.9``), so networkx 3 / numpy 2 environments resolve.
+  The test suite passes unchanged on Python 3.13 with networkx 3.7 and tabulate 0.10.
+
 0.7.1 (2020-05-08)
 ------------------
 
